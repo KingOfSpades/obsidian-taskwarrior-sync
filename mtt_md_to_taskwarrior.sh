@@ -15,7 +15,7 @@ fi
 
 # Show help message
 show_help() {
-    echo "Usage: mtt_md_to_taskwarrior.sh [--help] [--mask PATTERN] [--project NAME] [--output FILE]"
+    echo "Usage: mtt_md_to_taskwarrior.sh [--help] [--mask PATTERN] [--project NAME] [--output FILE] [--tags TAGS]"
     echo
     echo "Export markdown tasks to TaskWarrior compatible NDJSON format."
     echo
@@ -28,11 +28,13 @@ show_help() {
     echo "  --mask PATTERN   File pattern to search (default: *.md)"
     echo "  --project NAME   Assign tasks to a specific project"
     echo "  --output FILE    Output file path (default: tasks.ndjson)"
+    echo "  --tags TAGS      Comma-separated list of default tags to add to all tasks"
     echo
     echo "Environment Variables:"
     echo "  OE_MASK         Alternative to --mask (command line takes precedence)"
     echo "  OE_PROJECT      Alternative to --project (command line takes precedence)"
     echo "  OE_OUTPUT       Alternative to --output (command line takes precedence)"
+    echo "  OE_TAGS         Alternative to --tags (command line takes precedence)"
     exit 0
 }
 
@@ -54,6 +56,7 @@ format_date() {
 file_mask="${OE_MASK:-*.md}"
 project_name="${OE_PROJECT:-}"
 output_file="${OE_OUTPUT:-tasks.ndjson}"
+default_tags="${OE_TAGS:-}"
 
 # Parse command line arguments
 while [[ "$#" -gt 0 ]]; do
@@ -88,6 +91,16 @@ while [[ "$#" -gt 0 ]]; do
             exit 1
         fi
         ;;
+    --tags)
+        shift
+        if [[ -n "$1" ]]; then
+            default_tags="$1"
+        else
+            echo "Error: --tags requires a comma-separated list of tags"
+            show_help
+            exit 1
+        fi
+        ;;
     *)
         echo "Unknown parameter: $1"
         show_help
@@ -102,6 +115,7 @@ echo "~~~~~~~~~~~~~~~~~~~~"
 echo "File mask: $file_mask"
 echo "Project: ${project_name:-<none>}"
 echo "Output file: $output_file"
+echo "Default tags: ${default_tags:-<none>}"
 echo "~~~~~~~~~~~~~~~~~~~~"
 echo
 
@@ -222,14 +236,29 @@ rg --no-heading --line-number --with-filename "^- \[ \] " --glob "$pattern" "$di
 
     # Combine all tags, removing duplicates
     all_tags=""
-    if [ -n "$at_tags" ] || [ -n "$hash_tags" ]; then
-        # Combine tags with comma only if both are non-empty
-        combined_tags=""
-        if [ -n "$at_tags" ] && [ -n "$hash_tags" ]; then
-            combined_tags="${at_tags},${hash_tags}"
+    combined_tags=""
+    # Start with default tags if provided
+    if [ -n "$default_tags" ]; then
+        combined_tags="$default_tags"
+    fi
+    # Add @ tags if present
+    if [ -n "$at_tags" ]; then
+        if [ -n "$combined_tags" ]; then
+            combined_tags="${combined_tags},${at_tags}"
         else
-            combined_tags="${at_tags}${hash_tags}"
+            combined_tags="$at_tags"
         fi
+    fi
+    # Add # tags if present
+    if [ -n "$hash_tags" ]; then
+        if [ -n "$combined_tags" ]; then
+            combined_tags="${combined_tags},${hash_tags}"
+        else
+            combined_tags="$hash_tags"
+        fi
+    fi
+    # Remove duplicates
+    if [ -n "$combined_tags" ]; then
         all_tags=$(echo "$combined_tags" | tr ',' '\n' | sort -u | tr '\n' ',' | sed 's/,$//')
     fi
     if [ -n "$all_tags" ]; then
