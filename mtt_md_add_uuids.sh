@@ -132,7 +132,7 @@ fi
 rm -f /tmp/id_mappings.tmp
 
 # Fourth pass: Add UUIDs to tasks without any ID
-rg --no-heading --line-number --with-filename "^- \\[ \\] " $file_pattern | while IFS=: read -r file line_number line; do
+rg --no-heading --line-number --with-filename "^- \[ \] " --glob "$pattern" "$dir" | while IFS=: read -r file line_number line; do
     echo "......................................"
     echo "scanning file $file"
     echo "scanning line $line"
