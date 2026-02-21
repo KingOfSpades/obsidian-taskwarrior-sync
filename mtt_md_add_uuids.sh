@@ -85,13 +85,17 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
+# Extract directory and pattern from file_pattern (same as mtt_md_to_taskwarrior.sh)
+dir=$(dirname "$file_pattern")
+pattern=$(basename "$file_pattern")
+
+echo "Directory: $dir"
+echo "Pattern: $pattern"
+
 # First pass: build mapping of short IDs to UUIDs
 echo "First pass: Building mapping of short IDs to UUIDs..."
 echo "Searching for short IDs with pattern: \\[id:: [a-z0-9]{6}\\]"
-debug_echo "Running: rg --no-heading --line-number --with-filename \"\\[id:: [a-z0-9]{6}\\]\" $file_pattern"
-
-dir=$(dirname "$file_mask")
-pattern=$(basename "$file_mask")
+debug_echo "Running: rg --no-heading --line-number --with-filename \"^- \\[ \\] \" --glob \"$pattern\" \"$dir\""
 
 rg --no-heading --line-number --with-filename "^- \[ \] " --glob "$pattern" "$dir" | while IFS=: read -r file line_number line; do
     echo "Found line with short ID: $line"
@@ -109,7 +113,7 @@ if [[ -f /tmp/id_mappings.tmp ]]; then
     echo "Updating references..."
     while IFS=: read -r short_id uuid; do
         echo "Updating dependsOn: $short_id -> $uuid in all files"
-        rg --files-with-matches "\[dependsOn:: $short_id\]" $file_pattern | while read -r file; do
+        rg --files-with-matches "\[dependsOn:: $short_id\]" --glob "$pattern" "$dir" | while read -r file; do
             echo "Updating dependsOn in $file"
             sed -i.bak "s/\[dependsOn:: $short_id\]/[dependsOn:: $uuid]/g" "$file"
             rm -f "${file}.bak"
@@ -120,7 +124,7 @@ if [[ -f /tmp/id_mappings.tmp ]]; then
     echo "Updating task IDs..."
     while IFS=: read -r short_id uuid; do
         echo "Updating ID: $short_id -> $uuid in all files"
-        rg --files-with-matches "\[id:: $short_id\]" $file_pattern | while read -r file; do
+        rg --files-with-matches "\[id:: $short_id\]" --glob "$pattern" "$dir" | while read -r file; do
             echo "Updating ID in $file"
             sed -i.bak "s/\[id:: $short_id\]/[id:: $uuid]/g" "$file"
             rm -f "${file}.bak"
