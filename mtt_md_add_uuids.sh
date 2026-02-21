@@ -89,7 +89,11 @@ done
 echo "First pass: Building mapping of short IDs to UUIDs..."
 echo "Searching for short IDs with pattern: \\[id:: [a-z0-9]{6}\\]"
 debug_echo "Running: rg --no-heading --line-number --with-filename \"\\[id:: [a-z0-9]{6}\\]\" $file_pattern"
-rg --no-heading --line-number --with-filename "\\[id:: [a-z0-9]{6}\\]" $file_pattern | while IFS=: read -r file line_number line; do
+
+dir=$(dirname "$file_mask")
+pattern=$(basename "$file_mask")
+
+rg --no-heading --line-number --with-filename "^- \[ \] " --glob "$pattern" "$dir" | while IFS=: read -r file line_number line; do
     echo "Found line with short ID: $line"
     # Extract the short ID using regex
     if [[ $line =~ \[id::\ ([a-z0-9]{6})\] ]]; then
