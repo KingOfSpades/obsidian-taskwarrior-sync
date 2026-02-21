@@ -15,22 +15,24 @@ fi
 
 # Show help message
 show_help() {
-    echo "Usage: mtt_md_to_taskwarrior.sh [--help] [--mask PATTERN] [--project NAME]"
+    echo "Usage: mtt_md_to_taskwarrior.sh [--help] [--mask PATTERN] [--project NAME] [--output FILE]"
     echo
     echo "Export markdown tasks to TaskWarrior compatible NDJSON format."
     echo
     echo "The script searches for markdown task items (- [ ]) in files matching the mask pattern"
     echo "and extracts task attributes like start date, end date, due date,..."
-    echo "and task ID into a TaskWarrior import compatible NDJSON file (tasks.ndjson)."
+    echo "and task ID into a TaskWarrior import compatible NDJSON file."
     echo
     echo "Options:"
     echo "  --help           Show this help message"
     echo "  --mask PATTERN   File pattern to search (default: *.md)"
     echo "  --project NAME   Assign tasks to a specific project"
+    echo "  --output FILE    Output file path (default: tasks.ndjson)"
     echo
     echo "Environment Variables:"
     echo "  OE_MASK         Alternative to --mask (command line takes precedence)"
     echo "  OE_PROJECT      Alternative to --project (command line takes precedence)"
+    echo "  OE_OUTPUT       Alternative to --output (command line takes precedence)"
     exit 0
 }
 
@@ -51,6 +53,7 @@ format_date() {
 # Set defaults from environment variables or fallback values
 file_mask="${OE_MASK:-*.md}"
 project_name="${OE_PROJECT:-}"
+output_file="${OE_OUTPUT:-tasks.ndjson}"
 
 # Parse command line arguments
 while [[ "$#" -gt 0 ]]; do
@@ -75,6 +78,16 @@ while [[ "$#" -gt 0 ]]; do
             show_help
         fi
         ;;
+    --output)
+        shift
+        if [[ -n "$1" ]]; then
+            output_file="$1"
+        else
+            echo "Error: --output requires a file path"
+            show_help
+            exit 1
+        fi
+        ;;
     *)
         echo "Unknown parameter: $1"
         show_help
@@ -88,12 +101,11 @@ echo "Current configuration:"
 echo "~~~~~~~~~~~~~~~~~~~~"
 echo "File mask: $file_mask"
 echo "Project: ${project_name:-<none>}"
-echo "Output file: tasks.ndjson"
+echo "Output file: $output_file"
 echo "~~~~~~~~~~~~~~~~~~~~"
 echo
 
 # Create or overwrite the output file
-output_file="tasks.ndjson"
 >"$output_file"
 
 # Use ripgrep (rg) to search all files at once
