@@ -14,7 +14,9 @@ show_help() {
     echo "  --help            Show this help message"
     echo "  --mask PATTERN    Specify a file pattern to filter markdown files"
     echo "                      Example: --mask \"*.md\" or --mask \"tasks/*.md\""
-    echo "  --project NAME   Assign tasks to a specific project"
+    echo "  --project NAME    Assign tasks to a specific project"
+    echo "  --output FILE     Output file path (default: tasks.ndjson)"
+    echo "  --tags TAGS       Comma-separated list of default tags to add to all tasks"
     echo
     echo "Description:"
     echo "  This script performs the following operations:"
@@ -25,6 +27,8 @@ show_help() {
     echo "Note: Make sure TaskWarrior (task) is installed and properly configured."
 }
 
+# Default values
+output_file="tasks.ndjson"
 
 # Parse command line arguments
 while [[ "$#" -gt 0 ]]; do
@@ -50,6 +54,26 @@ while [[ "$#" -gt 0 ]]; do
                 exit 1
             fi
             ;;
+        --output)
+            shift
+            if [[ -n "$1" ]]; then
+                output_file="$1"
+            else
+                echo "Error: --output requires a file path"
+                show_help
+                exit 1
+            fi
+            ;;
+        --tags)
+            shift
+            if [[ -n "$1" ]]; then
+                default_tags="$1"
+            else
+                echo "Error: --tags requires a comma-separated list of tags"
+                show_help
+                exit 1
+            fi
+            ;;
         *) echo "Unknown parameter: $1"; show_help; exit 1 ;;
     esac
     shift
@@ -69,14 +93,16 @@ fi
 uuid_args=()
 [ -n "$file_pattern" ] && uuid_args+=(--mask "$file_pattern")
 
-# Build command arguments for mtt_md_to_taskwarrior.sh (needs both mask and project)
+# Build command arguments for mtt_md_to_taskwarrior.sh (needs mask, project, output, and tags)
 export_args=()
 [ -n "$file_pattern" ] && export_args+=(--mask "$file_pattern")
 [ -n "$project_name" ] && export_args+=(--project "$project_name")
+[ -n "$output_file" ] && export_args+=(--output "$output_file")
+[ -n "$default_tags" ] && export_args+=(--tags "$default_tags")
 
 # Execute scripts with their respective arguments
 "$SCRIPT_DIR/mtt_md_add_uuids.sh" "${uuid_args[@]:-}"
 "$SCRIPT_DIR/mtt_md_to_taskwarrior.sh" "${export_args[@]:-}"
 
 echo
-task import tasks.ndjson
+task import "$output_file"

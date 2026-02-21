@@ -90,7 +90,21 @@ Just call mtt_sync script that will do it all for you.
 mtt_sync
 ```
 
-Sample real-life call : ` mtt_sync --mask "documentation/Agenda/*.md" --project paymetrics`
+Available options:
+
+| Option | Description |
+| ------ | ----------- |
+| `--mask PATTERN` | File pattern to filter markdown files (e.g., `"*.md"` or `"tasks/*.md"`) |
+| `--project NAME` | Assign tasks to a specific project |
+| `--output FILE` | Output file path (default: `tasks.ndjson`) |
+| `--tags TAGS` | Comma-separated list of default tags to add to all tasks |
+
+Sample real-life calls:
+
+```bash
+mtt_sync --mask "documentation/Agenda/*.md" --project paymetrics
+mtt_sync --mask "daily/*.md" --project daily --tags "obsidian,daily" --output "daily_tasks.ndjson"
+```
 
 #### more low level
 
