@@ -55,27 +55,30 @@ project_name="${OE_PROJECT:-}"
 # Parse command line arguments
 while [[ "$#" -gt 0 ]]; do
     case $1 in
-        --help) show_help ;;
-        --mask)
-            shift
-            if [[ -n "$1" ]]; then
-                file_mask="$1"
-            else
-                echo "Error: --mask requires a pattern"
-                show_help
-                exit 1
-            fi
-            ;;
-        --project)
-            shift
-            if [[ -n "$1" ]]; then
-                project_name="$1"
-            else
-                echo "Error: --project requires a name"
-                show_help
-            fi
-            ;;
-        *) echo "Unknown parameter: $1"; show_help ;;
+    --help) show_help ;;
+    --mask)
+        shift
+        if [[ -n "$1" ]]; then
+            file_mask="$1"
+        else
+            echo "Error: --mask requires a pattern"
+            show_help
+            exit 1
+        fi
+        ;;
+    --project)
+        shift
+        if [[ -n "$1" ]]; then
+            project_name="$1"
+        else
+            echo "Error: --project requires a name"
+            show_help
+        fi
+        ;;
+    *)
+        echo "Unknown parameter: $1"
+        show_help
+        ;;
     esac
     shift
 done
@@ -91,11 +94,15 @@ echo
 
 # Create or overwrite the output file
 output_file="tasks.ndjson"
-> "$output_file"
+>"$output_file"
 
 # Use ripgrep (rg) to search all files at once
-echo "calling ripgrep with : rg   --no-heading --line-number --with-filename \"^- \\[ \\] \" \"$file_mask\""
-rg --no-heading --line-number --with-filename "^- \\[ \\] "  $file_mask | while IFS=: read -r file line_number line; do
+echo "calling ripgrep with : rg --no-heading --line-number --with-filename \"^- \\[ \\] \" --glob \"$file_mask\""
+
+dir=$(dirname "$file_mask")
+pattern=$(basename "$file_mask")
+
+rg --no-heading --line-number --with-filename "^- \[ \] " --glob "$pattern" "$dir" | while IFS=: read -r file line_number line; do
     echo "......................................................................"
     echo "scanning file $file"
     echo "scanning line $line"
@@ -179,12 +186,12 @@ rg --no-heading --line-number --with-filename "^- \\[ \\] "  $file_mask | while 
         echo "found priority : $priority"
         # Convert the priority : high to H,...
         if [ -n "$priority" ]; then
-            case "$priority" in  # Convert to lowercase for comparison
-                "highest") priority="H" ;;
-                "high") priority="H" ;;
-                "medium") priority="M" ;;
-                "low") priority="L" ;;
-                "lowest") priority="L" ;;
+            case "$priority" in # Convert to lowercase for comparison
+            "highest") priority="H" ;;
+            "high") priority="H" ;;
+            "medium") priority="M" ;;
+            "low") priority="L" ;;
+            "lowest") priority="L" ;;
             esac
         fi
         echo "converted priority : $priority"
@@ -235,7 +242,7 @@ rg --no-heading --line-number --with-filename "^- \\[ \\] "  $file_mask | while 
     json+=",\"annotations\":[{\"description\":\"Source: $abs_file_path\"}]"
     json+="}"
 
-    echo "$json" >> "$output_file"
+    echo "$json" >>"$output_file"
     echo "......................................................................"
 done
 
